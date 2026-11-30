@@ -27,10 +27,6 @@ services:
       - ascms_backend:/app/backend
       # 在线升级会整目录替换 frontend，单独一个卷
       - ascms_frontend:/app/frontend
-    # MySQL 在本机（Linux 宿主机）时解开。容器里的 127.0.0.1 指容器自己，
-    # 向导里数据库主机填 host.docker.internal 才能连到宿主机。
-    # extra_hosts:
-    #   - "host.docker.internal:host-gateway"
 
 volumes:
   # 卷名带项目名：在 /opt/ascms 下启动得到 ascms_ascms_backend。

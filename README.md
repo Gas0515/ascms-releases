@@ -8,6 +8,7 @@ ASCMS 是一套可自托管的建站系统（CMS）：NestJS 11 后端 + Vue 3 �
 - 演示站：<https://demo.cmsuse.com>
 - 最新版本：[Gitee Releases](https://gitee.com/gas0324/ascms-releases/releases/latest)
 - GitHub 镜像：<https://github.com/Gas0515/ascms-releases>
+- Docker 镜像：<https://hub.docker.com/r/gas0324/ascms>
 
 ## 下载
 
@@ -35,6 +36,23 @@ ASCMS 是一套可自托管的建站系统（CMS）：NestJS 11 后端 + Vue 3 �
 - 升级前会自动整库备份；数据库结构变更失败时依赖备份回滚
 - 按版本号顺序升级，不要跳过中间版本，升级器会收集区间内所有 SQL
 - **Docker 部署**：官方镜像 `gas0324/ascms`（[Docker Hub](https://hub.docker.com/r/gas0324/ascms)）。`/app/backend`、`/app/frontend` 用命名卷持久化，代码与配置都在卷里，重建容器不丢；升级请在后台「系统 → 系统升级」完成，**不要替换镜像**
+
+## Docker 部署
+
+官方镜像 `gas0324/ascms`，配套配置见 [`docker/docker-compose.yml`](./docker/docker-compose.yml)，只需提前准备一个 MySQL 实例：
+
+```bash
+curl -O https://gitee.com/gas0324/ascms-releases/raw/main/docker/docker-compose.yml
+docker compose up -d
+# 打开 http://<host>:9000 按向导完成安装
+```
+
+- 镜像默认 `gas0324/ascms:latest`，始终指向最新发布版本；要固定版本就在 `image` 行或 `.env` 里设 `ASCMS_VERSION=<version>`
+- 端口默认 `9000`，用 `ASCMS_PORT` 覆盖
+- `/app/backend`、`/app/frontend` 是命名卷，代码、`.env`、`.installed`、`data` 都在卷里；重建容器不丢，但也**不要靠换镜像升级**
+- 装好后的升级走后台「系统 → 系统升级」
+
+数据库主机填法：同一 Docker 网络填服务名（如 `mysql`）；在另一台机器填该机 IP，并允许账号远程连接；MySQL 在 Linux 宿主机、需要用 `host.docker.internal` 时，给 `ascms` 服务加 `extra_hosts: ["host.docker.internal:host-gateway"]`（Docker 20.10 及以上）。
 
 ## 手动部署
 
@@ -70,20 +88,20 @@ NODE_ENV=production node dist/main.js
 
 ## 版本历史
 
-| 版本 | 日期 | 主要变更 |
-| --- | --- | --- |
-| [1.1.0](https://gitee.com/gas0324/ascms-releases/releases/tag/v1.1.0) | 2026-11-30 | 新增：默认主题换成演示站同款模板，补齐搜索页与版本日志页，全新安装即为演示站样式；新增：远程发布按文件大小与修改时间智能上传，已存在文件可直接更新；修复：在线升级改为按版本号取最高版本，缺少程序包、包被截断或版本不一致时中止，跨版本 SQL 按版本升序执行，回滚更可靠；修复：FTP 密码不回显，已配置时只显示占位、测试连接允许留空；修复：登录失败后自动刷新验证码；修复：用户状态开关按 1/0 绑定，数字状态不再恒显示为关闭；修复：远程发布列表高度跟随面板、页面标题右侧留白与 Gzip 提示等界面问题 |
-| [1.0.10](https://gitee.com/gas0324/ascms-releases/releases/tag/v1.0.10) | 2026-11-27 | 修复父栏目下内容链接指错目录导致的 404；升级前数据库备份目录名带版本标识；升级失败时程序文件与数据库回滚互不阻塞；备份还原列表标识升级自动备份 |
-| [1.0.9](https://gitee.com/gas0324/ascms-releases/releases/tag/v1.0.9) | 2026-11-27 | 静态站点访问统计（访问明细、内容表现、搜索词）；栏目地址规则与 class_dir 兜底；栏目目录拼音与分页规则；升级保留站点模板目录；部署页改为官方镜像流程 |
-| [1.0.8](https://gitee.com/gas0324/ascms-releases/releases/tag/v1.0.8) | 2026-11-24 | 修复静态模式文章页 404；访问统计记录真实 IP，来源判断按请求域名 |
-| [1.0.7](https://gitee.com/gas0324/ascms-releases/releases/tag/v1.0.7) | 2026-11-24 | 新增邮件设置：SMTP 主机/端口/加密方式/账号/授权码、测试连接与测试发信；发件地址固定使用登录账号；密码不回显、留空保存不覆盖；`as_system` 增加 9 个邮件字段（需增量 SQL） |
-| [1.0.6](https://gitee.com/gas0324/ascms-releases/releases/tag/v1.0.6) | 2026-11-23 | 静态生成跳过未配置模板的栏目；静态/远程模式首页 302 到 `index.html`、缺失静态页直接 404；升级弹窗重做并显示下载速度与剩余时间 |
-| [1.0.5](https://gitee.com/gas0324/ascms-releases/releases/tag/v1.0.5) | 2026-11-22 | 修复静态生成不可用（栏目链接规则缺省兜底、空栏目出页、链接栏目内容页）；网站运行模式真正生效（动态/静态/远程切换链接方案，静态文件缺失时按规则兜底渲染） |
-| [1.0.4](https://gitee.com/gas0324/ascms-releases/releases/tag/v1.0.4) | 2026-11-22 | 修复自定义模板静态资源（如 `/yujiekt`）被前台 404 兜底误伤；优化系统升级进度弹窗；1.0.4 起在线升级只发 `ascms-` 包 |
-| [1.0.3](https://gitee.com/gas0324/ascms-releases/releases/tag/v1.0.3) | 2026-11-21 | 产品功能站并入内置默认模板（浅色主题）；新增 Gzip 压缩开关与静态资源长缓存；修复搜索 XSS、前台 404、安装向导；在线升级包改用 `ascms-` 前缀（保留 `program-` 兼容包） |
-| [1.0.2](https://gitee.com/gas0324/ascms-releases/releases/tag/v1.0.2) | 2026-11-18 | 修复在线升级（卷挂载 EBUSY、进度订阅、版本记录）、登录保存密码、访问统计与后台顶栏 |
-| [1.0.1](https://gitee.com/gas0324/ascms-releases/releases/tag/v1.0.1) | 2026-11-18 | 修复在线升级依赖、标签重名、登录自动填充与工作台卡片 |
-| [1.0.0](https://gitee.com/gas0324/ascms-releases/releases/tag/v1.0.0) | 2026-11-17 | 首个正式版本：安装向导、内容/栏目/表单、备份还原、在线升级、模板机制 |
+| 版本 | 主要变更 |
+| --- | --- |
+| [1.1.0](https://gitee.com/gas0324/ascms-releases/releases/tag/v1.1.0) | **2026-11-30** · 新增：默认主题换成演示站同款模板，补齐搜索页与版本日志页，全新安装即为演示站样式；新增：远程发布按文件大小与修改时间智能上传，已存在文件可直接更新；修复：在线升级改为按版本号取最高版本，缺少程序包、包被截断或版本不一致时中止，跨版本 SQL 按版本升序执行，回滚更可靠；修复：FTP 密码不回显，已配置时只显示占位、测试连接允许留空；修复：登录失败后自动刷新验证码；修复：用户状态开关按 1/0 绑定，数字状态不再恒显示为关闭；修复：远程发布列表高度跟随面板、页面标题右侧留白与 Gzip 提示等界面问题 |
+| [1.0.10](https://gitee.com/gas0324/ascms-releases/releases/tag/v1.0.10) | **2026-11-27** · 修复父栏目下内容链接指错目录导致的 404；升级前数据库备份目录名带版本标识；升级失败时程序文件与数据库回滚互不阻塞；备份还原列表标识升级自动备份 |
+| [1.0.9](https://gitee.com/gas0324/ascms-releases/releases/tag/v1.0.9) | **2026-11-27** · 静态站点访问统计（访问明细、内容表现、搜索词）；栏目地址规则与 class_dir 兜底；栏目目录拼音与分页规则；升级保留站点模板目录；部署页改为官方镜像流程 |
+| [1.0.8](https://gitee.com/gas0324/ascms-releases/releases/tag/v1.0.8) | **2026-11-24** · 修复静态模式文章页 404；访问统计记录真实 IP，来源判断按请求域名 |
+| [1.0.7](https://gitee.com/gas0324/ascms-releases/releases/tag/v1.0.7) | **2026-11-24** · 新增邮件设置：SMTP 主机/端口/加密方式/账号/授权码、测试连接与测试发信；发件地址固定使用登录账号；密码不回显、留空保存不覆盖；`as_system` 增加 9 个邮件字段（需增量 SQL） |
+| [1.0.6](https://gitee.com/gas0324/ascms-releases/releases/tag/v1.0.6) | **2026-11-23** · 静态生成跳过未配置模板的栏目；静态/远程模式首页 302 到 `index.html`、缺失静态页直接 404；升级弹窗重做并显示下载速度与剩余时间 |
+| [1.0.5](https://gitee.com/gas0324/ascms-releases/releases/tag/v1.0.5) | **2026-11-22** · 修复静态生成不可用（栏目链接规则缺省兜底、空栏目出页、链接栏目内容页）；网站运行模式真正生效（动态/静态/远程切换链接方案，静态文件缺失时按规则兜底渲染） |
+| [1.0.4](https://gitee.com/gas0324/ascms-releases/releases/tag/v1.0.4) | **2026-11-22** · 修复自定义模板静态资源（如 `/yujiekt`）被前台 404 兜底误伤；优化系统升级进度弹窗；1.0.4 起在线升级只发 `ascms-` 包 |
+| [1.0.3](https://gitee.com/gas0324/ascms-releases/releases/tag/v1.0.3) | **2026-11-21** · 产品功能站并入内置默认模板（浅色主题）；新增 Gzip 压缩开关与静态资源长缓存；修复搜索 XSS、前台 404、安装向导；在线升级包改用 `ascms-` 前缀（保留 `program-` 兼容包） |
+| [1.0.2](https://gitee.com/gas0324/ascms-releases/releases/tag/v1.0.2) | **2026-11-18** · 修复在线升级（卷挂载 EBUSY、进度订阅、版本记录）、登录保存密码、访问统计与后台顶栏 |
+| [1.0.1](https://gitee.com/gas0324/ascms-releases/releases/tag/v1.0.1) | **2026-11-18** · 修复在线升级依赖、标签重名、登录自动填充与工作台卡片 |
+| [1.0.0](https://gitee.com/gas0324/ascms-releases/releases/tag/v1.0.0) | **2026-11-17** · 首个正式版本：安装向导、内容/栏目/表单、备份还原、在线升级、模板机制 |
 
 完整更新说明见各版本 Release。
 
