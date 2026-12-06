@@ -106,13 +106,19 @@ jobs:
         run: |
           set -euo pipefail
           V="${{ steps.v.outputs.version }}"
-          MAX=$(curl -fsSL "https://hub.docker.com/v2/repositories/${IMAGE}/tags?page_size=100" 2>/dev/null \
+          MAX=$(curl -fsSL "https://hub.docker.com/v2/repositories/${IMAGE}/tags?page_size=100" \
             | grep -o '"name":"[0-9]*\.[0-9]*\.[0-9]*"' \
-            | sed 's/"name":"//;s/"//' | sort -V | tail -1 || true)
+            | sed 's/"name":"//;s/"//' | sort -V | tail -1)
           echo "仓库最大版本: ${MAX:-（无）}"
+          # 拿不到版本列表时不能猜：猜错会把 latest 指回旧版本，
+          # 所有用 ascms:latest 的部署都会拉到旧代码。失败重跑这个 job 即可。
+          if [ -z "$MAX" ]; then
+            echo "无法获取 Docker Hub 版本列表，为避免 latest 指回旧版本，本次不更新 latest（版本标签已推送）"
+            exit 1
+          fi
           # 补丁版晚于高版本发布时，不要把 latest 指回旧版本
-          if [ -n "$MAX" ] && [ "$MAX" != "$V" ]; then
-            echo "本次 $V 不是仓库最新版本，跳过 latest"
+          if [ "$MAX" != "$V" ]; then
+            echo "本次 $V 不是仓库最新版本（最新为 $MAX），跳过 latest"
             exit 0
           fi
           docker tag "$IMAGE:$V" "$IMAGE:latest"
